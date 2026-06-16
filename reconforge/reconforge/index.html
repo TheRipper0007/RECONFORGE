@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head><title>ReconForge Dashboard</title></head>
+<body>
+<h1>ReconForge - Bug Bounty Automation</h1>
+<form action="/api/scans" method="post" id="scanForm">
+    <input type="text" name="domain" placeholder="target.com" required>
+    <button type="submit">Start Scan</button>
+</form>
+<h2>Recent Scans</h2>
+<ul>
+{% for scan in scans %}
+    <li>Scan #{{ scan.id }} - {{ scan.target_domain }} - {{ scan.status }} 
+        <a href="/api/scans/{{ scan.id }}/results">Results</a> |
+        <a href="/reports/{{ scan.id }}/html">HTML</a> |
+        <a href="/reports/{{ scan.id }}/pdf">PDF</a> |
+        <a href="/reports/{{ scan.id }}/csv">CSV</a>
+    </li>
+{% endfor %}
+</ul>
+<script>
+document.getElementById('scanForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const domain = e.target.domain.value;
+    const res = await fetch('/api/scans', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({domain})
+    });
+    const data = await res.json();
+    alert(`Scan started with ID ${data.scan_id}`);
+    location.reload();
+};
+</script>
+</body>
+</html>

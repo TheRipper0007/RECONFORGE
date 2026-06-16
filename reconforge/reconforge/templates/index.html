@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReconForge █ Attack Surface Management</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0b0b0b;
+            color: #00ff41;
+            padding: 20px;
+            background-image: radial-gradient(circle at 20% 30%, #0d1f0d 0%, #0a0a0a 80%);
+            min-height: 100vh;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        /* Glitch header */
+        .glitch {
+            font-size: 3rem;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff41, 0 0 20px #00ff41, 0 0 40px #00aa22;
+            letter-spacing: 5px;
+            animation: flicker 3s infinite;
+        }
+        @keyframes flicker {
+            0% { opacity: 1; }
+            5% { opacity: 0.8; }
+            10% { opacity: 1; }
+            15% { opacity: 0.9; }
+            20% { opacity: 1; }
+            100% { opacity: 1; }
+        }
+        .subtitle {
+            color: #88ff88;
+            border-bottom: 1px solid #00ff41;
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .scan-form {
+            background: #111;
+            padding: 20px;
+            border: 1px solid #00ff41;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+        .scan-form input {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px;
+            background: #0a0a0a;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            font-family: inherit;
+            font-size: 1rem;
+            border-radius: 4px;
+            outline: none;
+        }
+        .scan-form input:focus {
+            box-shadow: 0 0 15px #00ff41;
+        }
+        .btn {
+            padding: 12px 30px;
+            background: #00ff41;
+            color: #0a0a0a;
+            border: none;
+            font-weight: bold;
+            font-family: inherit;
+            font-size: 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .btn:hover {
+            background: #00cc33;
+            box-shadow: 0 0 20px #00ff41;
+            transform: scale(1.02);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .scan-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+        .scan-card {
+            background: #111;
+            border: 1px solid #2a2a2a;
+            border-radius: 8px;
+            padding: 18px;
+            transition: border-color 0.3s;
+            cursor: pointer;
+        }
+        .scan-card:hover {
+            border-color: #00ff41;
+        }
+        .scan-card .target {
+            font-size: 1.2rem;
+            color: #88ff88;
+        }
+        .scan-card .status {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+        .status-pending { background: #555; color: #fff; }
+        .status-running { background: #ffaa00; color: #000; animation: pulse 1s infinite; }
+        .status-completed { background: #00ff41; color: #000; }
+        .status-failed { background: #ff3333; color: #fff; }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .scan-card .meta {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 8px;
+        }
+        .details {
+            display: none;
+            margin-top: 15px;
+            border-top: 1px solid #2a2a2a;
+            padding-top: 15px;
+            background: #0a0a0a;
+            border-radius: 4px;
+            padding: 10px;
+        }
+        .details.show { display: block; }
+        .details pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: #88ff88;
+            font-size: 0.8rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .screenshot-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .screenshot-grid img {
+            max-width: 200px;
+            border: 1px solid #00ff41;
+            border-radius: 4px;
+        }
+        .vuln-item {
+            padding: 5px 0;
+            border-bottom: 1px solid #1a1a1a;
+        }
+        .vuln-critical { color: #ff0000; }
+        .vuln-high { color: #ff4500; }
+        .vuln-medium { color: #ffa500; }
+        .vuln-low { color: #ffff00; }
+        .report-links a {
+            color: #00ff41;
+            margin-right: 15px;
+            text-decoration: none;
+            border-bottom: 1px dashed #00ff41;
+        }
+        .report-links a:hover { color: #88ff88; }
+        @media (max-width: 600px) {
+            .glitch { font-size: 2rem; }
+            .scan-form { flex-direction: column; }
+            .scan-form input { width: 100%; }
+            .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="glitch">⟐ RECONFORGE</div>
+    <div class="subtitle">
+        <span>Attack Surface Management &amp; Bug Bounty Automation</span>
+        <span style="color:#888;">v0.1.0 | by ripper</span>
+    </div>
+
+    <!-- New Scan Form -->
+    <div class="scan-form">
+        <input type="text" id="domainInput" placeholder="target.com" />
+        <button class="btn" id="startBtn" onclick="startScan()">⟫ INITIATE SCAN</button>
+    </div>
+
+    <!-- Scan Cards -->
+    <div id="scanContainer" class="scan-list">
+        {% for scan in scans %}
+        <div class="scan-card" onclick="toggleDetails({{ scan.id }})">
+            <div class="target">{{ scan.target_domain }}</div>
+            <span class="status status-{{ scan.status }}">{{ scan.status }}</span>
+            <div class="meta">ID: {{ scan.id }} | Started: {{ scan.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            <div class="details" id="details-{{ scan.id }}">
+                <div id="loading-{{ scan.id }}">Loading results...</div>
+                <div id="content-{{ scan.id }}" style="display:none;"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    // Auto-refresh every 10 seconds if any scan is running
+    setInterval(() => {
+        const cards = document.querySelectorAll('.scan-card .status-running');
+        if (cards.length) {
+            location.reload();
+        }
+    }, 10000);
+
+    async function startScan() {
+        const domain = document.getElementById('domainInput').value.trim();
+        if (!domain) return alert('Please enter a domain.');
+        const btn = document.getElementById('startBtn');
+        btn.disabled = true;
+        btn.textContent = '⟳ SCANNING...';
+        try {
+            const res = await fetch('/api/scans', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({domain})
+            });
+            const data = await res.json();
+            if (data.scan_id) {
+                alert(`Scan #${data.scan_id} started for ${domain}`);
+                location.reload();
+            } else {
+                alert('Error starting scan.');
+            }
+        } catch(e) {
+            alert('Network error.');
+        }
+        btn.disabled = false;
+        btn.textContent = '⟫ INITIATE SCAN';
+    }
+
+    async function toggleDetails(scanId) {
+        const details = document.getElementById(`details-${scanId}`);
+        const isOpen = details.classList.contains('show');
+        if (isOpen) {
+            details.classList.remove('show');
+            return;
+        }
+        details.classList.add('show');
+        const loading = document.getElementById(`loading-${scanId}`);
+        const content = document.getElementById(`content-${scanId}`);
+        loading.style.display = 'block';
+        content.style.display = 'none';
+
+        try {
+            const res = await fetch(`/api/scans/${scanId}/results`);
+            const data = await res.json();
+            let html = '<h4>Subdomains</h4><ul>';
+            data.subdomains.forEach(s => {
+                const alive = s.alive ? '✅' : '❌';
+                html += `<li>${alive} ${s.subdomain} ${s.status_code ? '['+s.status_code+']' : ''} ${s.title || ''}</li>`;
+            });
+            html += '</ul><h4>Vulnerabilities</h4>';
+            if (data.vulnerabilities.length === 0) {
+                html += '<p style="color:#88ff88;">✓ No vulnerabilities found.</p>';
+            } else {
+                data.vulnerabilities.forEach(v => {
+                    html += `<div class="vuln-item vuln-${v.severity}"><strong>${v.name}</strong> (${v.severity})<br>${v.url}<br>${v.description}</div>`;
+                });
+            }
+            // Screenshots if present in full results
+            const statusRes = await fetch(`/api/scans/${scanId}`);
+            const statusData = await statusRes.json();
+            if (statusData.results && statusData.results.screenshots) {
+                html += '<h4>Screenshots</h4><div class="screenshot-grid">';
+                statusData.results.screenshots.forEach(s => {
+                    html += `<a href="${s.relative_path}" target="_blank"><img src="${s.relative_path}" alt="${s.host}"></a>`;
+                });
+                html += '</div>';
+            }
+            // Report links
+            html += `<div class="report-links"><h4>Reports</h4>
+                <a href="/reports/${scanId}/html" target="_blank">HTML</a>
+                <a href="/reports/${scanId}/pdf" target="_blank">PDF</a>
+                <a href="/reports/${scanId}/csv" target="_blank">CSV</a>
+            </div>`;
+            content.innerHTML = html;
+            loading.style.display = 'none';
+            content.style.display = 'block';
+        } catch(e) {
+            loading.textContent = 'Failed to load results.';
+        }
+    }
+</script>
+</body>
+</html>

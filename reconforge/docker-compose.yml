@@ -1,0 +1,15 @@
+
+services:
+  reconforge:
+    build: .
+    container_name: reconforge
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data          # Persistent database & scan outputs
+      - ./screenshots:/app/screenshots
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:///./data/reconforge.db
+      - SCREENSHOT_DIR=/app/screenshots
+      - LOG_LEVEL=INFO
+    restart: unless-stopped
